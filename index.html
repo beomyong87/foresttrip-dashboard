@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>숲나들e 빈방·취소표 조회</title>
+<style>
+  :root{
+    --bg:#f6f7f5; --card:#fff; --ink:#1d2420; --muted:#6b7a70; --line:#e2e6e2;
+    --green:#1f7a4d; --green-bg:#e7f5ec; --amber:#a86500; --amber-bg:#fdf1dd;
+    --grey:#8b9690; --grey-bg:#eef0ef; --blue:#1b5e8c; --blue-bg:#e6f0f7;
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;
+    font-size:15px; line-height:1.45; -webkit-text-size-adjust:100%;
+  }
+  a{color:var(--blue)}
+  header{padding:18px 16px 10px}
+  header h1{margin:0 0 4px; font-size:19px; letter-spacing:-.02em}
+  header .sub{color:var(--muted); font-size:12.5px}
+  header .sub b{color:var(--ink); font-weight:600}
+  .wrap{max-width:1120px; margin:0 auto; padding:0 16px 48px}
+
+  .filters{
+    position:sticky; top:0; z-index:20; background:rgba(246,247,245,.96);
+    backdrop-filter:blur(8px); border-bottom:1px solid var(--line);
+    padding:10px 16px; margin:0 -16px 14px;
+  }
+  .frow{display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:8px}
+  .frow:last-child{margin-bottom:0}
+  .frow .lbl{font-size:11.5px; color:var(--muted); width:52px; flex:0 0 52px}
+  select,input[type=search]{
+    font:inherit; font-size:13.5px; padding:7px 9px; border:1px solid var(--line);
+    border-radius:9px; background:#fff; color:var(--ink); min-height:36px;
+  }
+  input[type=search]{flex:1 1 140px; min-width:120px}
+  .chip{
+    font:inherit; font-size:13px; padding:6px 11px; border-radius:999px;
+    border:1px solid var(--line); background:#fff; color:var(--muted);
+    cursor:pointer; min-height:34px;
+  }
+  .chip[aria-pressed=true]{background:var(--green); border-color:var(--green); color:#fff; font-weight:600}
+  .chip.sm{padding:5px 9px; font-size:12.5px; min-height:30px}
+
+  .tabs{display:flex; gap:6px; margin:0 0 12px}
+  .tabs button{
+    flex:1; font:inherit; font-size:13.5px; padding:9px 10px; border-radius:10px;
+    border:1px solid var(--line); background:#fff; color:var(--muted); cursor:pointer;
+  }
+  .tabs button[aria-selected=true]{background:var(--ink); border-color:var(--ink); color:#fff; font-weight:600}
+
+  .stats{display:flex; gap:14px; flex-wrap:wrap; font-size:12.5px; color:var(--muted); margin:0 0 12px}
+  .stats b{color:var(--ink)}
+
+  .card{background:var(--card); border:1px solid var(--line); border-radius:var(--radius); overflow:hidden}
+  .forest{border-top:1px solid var(--line)}
+  .forest:first-child{border-top:0}
+  .fhead{display:flex; gap:8px; align-items:baseline; flex-wrap:wrap; padding:12px 13px 8px}
+  .fhead .nm{font-weight:700; font-size:15px}
+  .badge{
+    display:inline-block; font-size:11px; font-weight:600; padding:2px 7px; border-radius:999px;
+    background:var(--grey-bg); color:var(--grey); white-space:nowrap;
+  }
+  .badge.guk{background:#e8eefc; color:#2b4c9b}
+  .badge.gong{background:var(--green-bg); color:var(--green)}
+  .badge.sa{background:#f6e9f7; color:#8a3d96}
+  .rulebadge{
+    display:inline-block; font-size:11px; font-weight:600; padding:2px 7px; border-radius:6px;
+    background:var(--blue-bg); color:var(--blue); white-space:nowrap;
+  }
+  .rulebadge.wk{background:#eaf1fb; color:#1b4f8c}
+  .rulebadge.mo{background:#e9f4ee; color:#1f6b47}
+  .lotbadge{
+    display:inline-block; font-size:11px; font-weight:600; padding:2px 7px; border-radius:6px;
+    background:#f2eafa; color:#6a3f9c; white-space:nowrap;
+  }
+  .rline-sm{font-size:11.5px; color:var(--muted)}
+
+  /* 예약 오픈 규칙 탭 */
+  .rtop{background:#fff; border:1px solid var(--line); border-radius:var(--radius); padding:12px 13px; margin-bottom:12px}
+  .rtop h2{margin:0 0 6px; font-size:14px}
+  .rtop p{margin:0 0 6px; font-size:12.5px; color:var(--muted); line-height:1.6}
+  .rsum{display:flex; gap:14px; flex-wrap:wrap; font-size:12.5px; color:var(--muted)}
+  .rsum b{color:var(--ink)}
+  .rule{border-top:1px solid var(--line); padding:11px 13px}
+  .rule:first-child{border-top:0}
+  .rule .rh{display:flex; gap:7px; align-items:center; flex-wrap:wrap}
+  .rule .rh b{font-size:14.5px}
+  .rule .rbig{font-size:14px; font-weight:700; color:var(--green); margin-top:5px}
+  .rule .rbig.mo{color:var(--blue)}
+  .rule .rmeta{font-size:12.5px; margin-top:3px; color:var(--ink)}
+  .rule .rmeta .k{color:var(--muted); font-size:11.5px; margin-right:5px; display:inline-block}
+  .rule .rdisc{font-size:12px; color:var(--muted); margin-top:2px}
+  .rule .rnote{font-size:12px; color:var(--amber); margin-top:3px}
+  .rule a.src{font-size:11.5px; margin-left:auto}
+  .rchips{display:flex; gap:6px; flex-wrap:wrap; margin:0 0 10px}
+
+  .grid{overflow-x:auto; padding:0 13px 12px; -webkit-overflow-scrolling:touch}
+  table{border-collapse:collapse; font-size:11.5px; white-space:nowrap}
+  th,td{padding:0; text-align:center}
+  thead th{font-weight:600; color:var(--muted); font-size:10.5px; padding:2px 0}
+  thead th.room{text-align:left; padding-right:10px; position:sticky; left:0; background:#fff; z-index:2; min-width:120px}
+  td.room{
+    text-align:left; padding:3px 10px 3px 0; font-size:12px; position:sticky; left:0;
+    background:#fff; z-index:2; border-right:1px solid var(--line);
+  }
+  td.room .t{display:block; font-weight:600}
+  td.room .m{display:block; color:var(--muted); font-size:10.5px}
+  td.cell{width:16px}
+  td.cell span{display:block; margin:1.5px 1px; height:15px; border-radius:3px; font-size:9px; line-height:15px; color:#fff}
+  .s-A{background:var(--green)}
+  .s-B,.s-C,.s-D{background:#e8a52b}
+  .s-F{background:#c3cac6}
+  .s-X{background:#dfe3e1}
+  .s-H{background:#eceeed}
+  .s-U{background:#7b8fd4}
+  .s-T{background:#9a6bc4}
+  .s-0{background:#f2f4f3}
+  .s-\?{background:#f6f8f6; border:1px dashed #e2e6e2}
+
+  .legend{display:flex; gap:10px; flex-wrap:wrap; font-size:11.5px; color:var(--muted); margin:10px 0 14px}
+  .legend i{display:inline-block; width:11px; height:11px; border-radius:3px; margin-right:4px; vertical-align:-1px}
+
+  .list .row{display:flex; gap:10px; padding:11px 13px; border-top:1px solid var(--line); align-items:flex-start}
+  .list .row:first-child{border-top:0}
+  .list .row .main{flex:1; min-width:0}
+  .list .row .f{font-weight:650; font-size:14px}
+  .list .row .r{font-size:13px; color:var(--ink); margin-top:1px}
+  .list .row .r .cap{color:var(--muted); font-size:11.5px; margin-left:4px}
+  .list .row .meta{font-size:11.5px; color:var(--muted); margin-top:3px; display:flex; gap:8px; flex-wrap:wrap}
+  .list .row .act{display:flex; flex-direction:column; gap:5px; align-items:flex-end}
+  .btn{
+    display:inline-block; font-size:12px; padding:6px 10px; border-radius:8px;
+    background:var(--green); color:#fff; text-decoration:none; white-space:nowrap; font-weight:600;
+  }
+  .btn.ghost{background:#fff; color:var(--green); border:1px solid var(--green)}
+  .datepill{font-size:12px; font-weight:700; color:var(--blue); background:var(--blue-bg); padding:2px 8px; border-radius:999px; white-space:nowrap}
+  .empty{padding:34px 16px; text-align:center; color:var(--muted); font-size:13.5px}
+  .note{font-size:12px; color:var(--muted); line-height:1.6; margin:16px 0 0}
+  .note h2{font-size:13px; color:var(--ink); margin:0 0 6px}
+  .note ul{margin:0; padding-left:18px}
+  .note li{margin-bottom:4px}
+  .warn{background:var(--amber-bg); color:#7a4b00; border:1px solid #f0dcb8; border-radius:10px; padding:10px 12px; font-size:12.5px; margin:0 0 12px}
+  .foot{margin-top:26px; font-size:11.5px; color:var(--muted)}
+  @media (max-width:520px){
+    header h1{font-size:17px}
+    .frow .lbl{width:46px; flex:0 0 46px}
+    td.room{min-width:104px}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap" style="padding-bottom:0">
+    <h1>🌲 숲나들e 빈방 · 취소표 조회</h1>
+    <div class="sub" id="meta">데이터 불러오는 중…</div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="filters" id="filters">
+    <div class="frow">
+      <span class="lbl">권역</span>
+      <select id="region"></select>
+      <span class="lbl" style="width:auto;flex:0 0 auto">주체</span>
+      <button class="chip sm" data-kind="전체" aria-pressed="true">전체</button>
+      <button class="chip sm" data-kind="국립" aria-pressed="false">국립</button>
+      <button class="chip sm" data-kind="공립" aria-pressed="false">공립</button>
+      <button class="chip sm" data-kind="사립" aria-pressed="false">사립</button>
+    </div>
+    <div class="frow">
+      <span class="lbl">시설</span>
+      <button class="chip sm" data-type="전체" aria-pressed="true">전체</button>
+      <button class="chip sm" data-type="숲속의집" aria-pressed="false">숲속의집</button>
+      <button class="chip sm" data-type="휴양관" aria-pressed="false">휴양관</button>
+      <button class="chip sm" data-type="연립동" aria-pressed="false">연립동</button>
+      <button class="chip sm" data-type="야영" aria-pressed="false">야영</button>
+    </div>
+    <div class="frow">
+      <span class="lbl">날짜</span>
+      <select id="date"></select>
+      <select id="state">
+        <option value="avail">예약가능만</option>
+        <option value="wait" selected>예약가능 + 대기</option>
+        <option value="cancel">취소표(대기 가능)만</option>
+      </select>
+      <input type="search" id="q" placeholder="휴양림 · 객실명 검색" autocomplete="off">
+    </div>
+  </div>
+
+  <div class="tabs" role="tablist">
+    <button role="tab" id="tab-date" aria-selected="true">날짜별 목록</button>
+    <button role="tab" id="tab-forest" aria-selected="false">휴양림별 현황판</button>
+    <button role="tab" id="tab-rules" aria-selected="false">예약 오픈 규칙</button>
+  </div>
+
+  <div class="stats" id="stats"></div>
+  <div id="app"></div>
+  <div class="legend" id="legend"></div>
+
+  <div class="note">
+    <h2>보는 법</h2>
+    <ul>
+      <li><b>예</b>(초록) = 지금 예약 가능한 칸. <b>대1~대3</b>(주황) = 정원이 찼지만 대기 신청이 가능한 칸으로, 취소표가 나오면 순번대로 배정됩니다. <b>완</b>(회색) = 예약·대기 모두 마감.</li>
+      <li><b>공</b>은 동절기 폐쇄·공사중, <b>휴</b>는 휴무일, <b>우</b>는 우선예약기간, <b>추</b>는 추첨예약기간입니다.</li>
+      <li>점선 칸(빈칸)은 <b>아직 예약이 열리지 않은 날</b>입니다(그 휴양림의 예약가능기간 밖).</li>
+      <li>권역은 <b>대전/충남 → 충북</b> 순으로 먼저 보입니다. 권역 선택 목록도 같은 순서입니다.</li>
+      <li>각 칸은 <b>그날 밤 1박</b> 기준입니다. 날짜별 목록에서 원하는 날짜를 고르면 그날 밤 가능한 객실만 모아 보여줍니다.</li>
+      <li>요금은 시즌·인원·객실에 따라 다르고, 숲나들e 조회 화면에는 표시되지 않습니다(객실명을 눌러 뜨는 객실정보 팝업에 있음). 아래 요금 칸은 실제 확인된 값만 적었습니다.</li>
+    </ul>
+    <h2 style="margin-top:12px">예약 오픈 규칙 — 2026-11-28 전수 실사</h2>
+    <ul>
+      <li>국립은 <b>매월 4일 09:00 추첨 접수</b>·<b>매주 수요일 09:00(6주 전)</b>이지만, <b>공립은 휴양림마다 다릅니다</b>. 40곳 전부 각 휴양림 홈페이지 &gt; 이용안내 &gt; 예약안내 원문으로 확인해 <b>예약 오픈 규칙</b> 탭에 담았습니다.</li>
+      <li>오픈 시각은 <b>09:00이 34곳, 10:00이 5곳, 13:00이 1곳</b>입니다. 10시는 음성 백야·수레의산, 청주 옥화·미원별빛, 논산 양촌(지역주민 09시 후 10시 일반), 13시는 진천 생거진천입니다.</li>
+      <li>월 단위 추첨 뒤 잔여분을 여는 곳: <b>보령 원산도·태안 안면도</b>(매월 1~4일 추첨 → 6일 09:00 선착순). 주말 추첨을 하는 공립: <b>천안 태학산·청주 옥화·미원별빛</b>, 다자녀 추첨은 <b>괴산 조령산</b>입니다.</li>
+      <li>지역주민 우선예약이 일반 오픈보다 <b>며칠~한 달 먼저</b> 열리는 곳이 많습니다(예: 예산 봉수산 08:00, 공주 화요일 09:00, 충주 3곳 1~2일, 아산 수요일 23:59까지).</li>
+    </ul>
+    <h2 style="margin-top:12px">다자녀 감면(국립 기준, 확인됨)</h2>
+    <ul>
+      <li>19세 미만 자녀 2명 이상 가정: <b>객실 비수기 주중 30%</b>, <b>성수기·주말 10%</b> 감면(1가정 1실). 야영시설 20%/10%. 입장료·주차료는 면제.</li>
+      <li>감면은 결제 시 적용되거나 입실할 때 증빙서류를 내면 사용 후 같은 결제수단으로 환급됩니다. 중복 감면은 되지 않습니다.</li>
+    </ul>
+  </div>
+  <p class="foot" id="foot"></p>
+</div>
+
+<script src="data/foresttrip-data.js?v=202611290109" onerror="window.__dataScriptFailed=true"></script>
+<script>
+(function(){
+  var state = {region:'전체', kind:'전체', type:'전체', date:'all', mode:'wait', q:'', view:'date', rtime:'전체', rmethod:'전체'};
+  var D = null;
+
+  function loadData(){
+    if (window.FT_DATA) return Promise.resolve(window.FT_DATA);
+    return fetch('data/foresttrip-data.json?v=202611290109').then(function(r){ return r.json(); });
+  }
+
+  function el(tag, cls, text){
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+
+  var LBL = {A:'예',B:'대',C:'대',D:'대',F:'완',X:'공',H:'휴',U:'우',T:'추','?':''};
+
+  // 권역 우선순위: 대전/충남 → 충북 → 나머지(서버가 내려준 regions 순서)
+  function regionPrio(f){
+    if (typeof f.regionPrio === 'number') return f.regionPrio;
+    var i = (D.regions||[]).indexOf(f.region);
+    return i < 0 ? 99 : i;
+  }
+
+  function parseDate(month, i){
+    var p = month.split('-');
+    var y = +p[0], m = +p[1];
+    var d = new Date(Date.UTC(y, m-1, i+1));
+    return {iso: y+'-'+String(m).padStart(2,'0')+'-'+String(i+1).padStart(2,'0'),
+            md: (m)+'/'+(i+1), dow: '일월화수목금토'[d.getUTCDay()]};
+  }
+
+  function roomsWithDates(){
+    var out = [];
+    (D.forests||[]).forEach(function(f){
+      f.rooms.forEach(function(r){
+        var days = [];
+        for (var i=0;i<r.s.length;i++){
+          var c = r.s[i];
+          if (c==='A'||c==='B'||c==='C'||c==='D') days.push({i:i, c:c, dt:parseDate(f.month,i)});
+        }
+        out.push({f:f, r:r, days:days});
+      });
+    });
+    return out;
+  }
+
+  function matchForest(f){
+    if (state.region!=='전체' && f.region!==state.region) return false;
+    if (state.kind!=='전체' && f.kind!==state.kind) return false;
+    return true;
+  }
+  function matchRoom(r){
+    if (state.type!=='전체'){
+      if (state.type==='야영'){ if (!/야영|캠핑|데크/.test(r.type)) return false; }
+      else if (r.type!==state.type) return false;
+    }
+    if (state.q){
+      var q = state.q.toLowerCase();
+      if ((r.nm+' '+r.name).toLowerCase().indexOf(q) < 0) return false;
+    }
+    return true;
+  }
+
+  function priceText(r){
+    if (!r.price || !r.price.length) return null;
+    var base = r.price.filter(function(p){ return p.season==='비수기'; })[0] || r.price[0];
+    return '비수기 주중 ' + base.weekday.toLocaleString() + '원~';
+  }
+
+  function reserveLink(f, q){
+    var base = 'https://www.foresttrip.go.kr/rep/or/fcfsRsrvtMain.do?hmpgId=FRIP&menuId=001001';
+    return base + '&srchInsttArcd=' + (f.regionNo||'') + '&srchInsttId=' + encodeURIComponent(f.insttId) + '&srchStngNofpr=2';
+  }
+
+  function polOf(f){ return (D.policies || {})[f.insttId] || null; }
+
+  function ruleBadges(f, compact){
+    var p = polOf(f);
+    var out = [];
+    if (!p || !p.general) return out;
+    var g = p.general;
+    var b = el('span','rulebadge ' + (g.type==='weekly' ? 'wk' : 'mo'), g.summary);
+    b.title = g.quote || g.summary;
+    out.push(b);
+    (p.lottery || []).forEach(function(l){
+      var lb = el('span','lotbadge', l.name);
+      lb.title = l.summary || l.name;
+      out.push(lb);
+    });
+    if (!compact && (p.priority||[]).length){
+      var pr = el('span','rulebadge', '우선: ' + p.priority.map(function(x){ return x.for.replace(/\(.*\)/,''); }).join('·'));
+      out.push(pr);
+    }
+    return out;
+  }
+
+  function kindBadge(kind){
+    return el('span','badge '+(kind==='국립'?'guk':kind==='공립'?'gong':'sa'), kind||'');
+  }
+
+  function renderRules(){
+    var app = document.getElementById('app');
+    app.innerHTML = '';
+    var pol = D.policies || {};
+    var ids = Object.keys(pol);
+
+    var top = el('div','rtop');
+    top.appendChild(el('h2', null, '예약 오픈 규칙 — 40곳 전수 실사 (2026-11-28)'));
+    top.appendChild(el('p', null,
+      '국립 기준(매월 4일 추첨·매주 수요일 09:00 6주 전)만 일괄 적용했던 것을 바로잡아, 40곳 각각의 방식·오픈 주기·시각을 각 휴양림 홈페이지 예약안내 원문으로 확인한 결과입니다. 괄호 안 일정은 그 휴양림 자체 추첨·우선예약 일정입니다.'));
+    var byTime = {};
+    ids.forEach(function(id){
+      var t = (pol[id].general||{}).time || '-'; byTime[t] = (byTime[t]||0)+1;
+    });
+    var sum = el('div','rsum');
+    Object.keys(byTime).sort().forEach(function(t){
+      sum.appendChild(el('span', null, '')).innerHTML = t+' 오픈 <b>'+byTime[t]+'</b>곳';
+    });
+    sum.appendChild(el('span', null, '')).innerHTML = '추첨 병행 <b>'+
+      ids.filter(function(id){return (pol[id].lottery||[]).length;}).length+'</b>곳';
+    top.appendChild(sum);
+    app.appendChild(top);
+
+    var chips = el('div','rchips');
+    [['rtime','전체'],['rtime','09:00'],['rtime','10:00'],['rtime','13:00']].forEach(function(x){
+      var b = el('button','chip sm', x[1]==='전체'?'모든 시각':x[1]+' 오픈');
+      b.setAttribute('aria-pressed', state.rtime===x[1] ? 'true':'false');
+      b.onclick = function(){ state.rtime = x[1]; renderRules(); };
+      chips.appendChild(b);
+    });
+    [['rmethod','전체'],['rmethod','선착순만'],['rmethod','추첨병행']].forEach(function(x){
+      var b = el('button','chip sm', x[1]);
+      b.setAttribute('aria-pressed', state.rmethod===x[1] ? 'true':'false');
+      b.onclick = function(){ state.rmethod = x[1]; renderRules(); };
+      chips.appendChild(b);
+    });
+    app.appendChild(chips);
+
+    var list = ids.map(function(id){
+      var p = pol[id];
+      var f = (D.facilities||[]).filter(function(x){ return x.id===id; })[0] || {};
+      return {id:id, p:p, f:f};
+    }).filter(function(x){
+      var t = (x.p.general||{}).time || '-';
+      if (state.rtime!=='전체' && t!==state.rtime) return false;
+      var hasL = (x.p.lottery||[]).length>0;
+      if (state.rmethod==='선착순만' && hasL) return false;
+      if (state.rmethod==='추첨병행' && !hasL) return false;
+      if (state.region!=='전체' && (x.f.region||'')!==state.region) return false;
+      if (state.kind!=='전체' && (x.f.kind||'')!==state.kind) return false;
+      return true;
+    });
+    list.sort(function(a,b){
+      var ta = (a.p.general||{}).time||'', tb = (b.p.general||{}).time||'';
+      if (ta!==tb) return ta < tb ? -1 : 1;
+      var ka = a.f.kind==='국립'?0:1, kb = b.f.kind==='국립'?0:1;
+      if (ka!==kb) return ka-kb;
+      return (a.f.name||'').localeCompare(b.f.name||'');
+    });
+
+    var card = el('div','card');
+    if (!list.length) card.appendChild(el('div','empty','조건에 맞는 휴양림이 없습니다.'));
+    list.forEach(function(x){
+      var p = x.p, g = p.general || {};
+      var d = el('div','rule');
+      var h = el('div','rh');
+      h.appendChild(kindBadge(x.f.kind));
+      h.appendChild(el('b', null, x.f.name || x.id));
+      h.appendChild(el('span','badge', x.f.region||''));
+      if (g.source){
+        var a = el('a','src','원문');
+        a.href = g.source; a.target='_blank'; a.rel='noopener';
+        h.appendChild(a);
+      }
+      d.appendChild(h);
+      d.appendChild(el('div','rbig' + (g.type==='monthly'?' mo':''), g.summary || ''));
+      if (g.limit) d.appendChild(el('div','rdisc','최대 ' + g.limit));
+      (p.lottery||[]).forEach(function(l){
+        var m = el('div','rmeta');
+        var s = l.summary || '';
+        if (s.indexOf(l.name) !== 0) m.appendChild(el('span','k', l.name));
+        m.appendChild(document.createTextNode(s));
+        d.appendChild(m);
+      });
+      (p.priority||[]).forEach(function(pr){
+        var m = el('div','rmeta');
+        m.appendChild(el('span','k','우선'));
+        var txt = pr.for + ' ' + (pr.window||'');
+        if (pr.generalOpen && pr.generalOpen!=='-') txt += ' → 일반 ' + pr.generalOpen;
+        if (pr.note) txt += ' (' + pr.note + ')';
+        m.appendChild(document.createTextNode(txt));
+        d.appendChild(m);
+      });
+      if (p.discount) d.appendChild(el('div','rdisc','감면: ' + p.discount));
+      (p.notes||[]).forEach(function(n){ d.appendChild(el('div','rnote','· ' + n)); });
+      card.appendChild(d);
+    });
+    app.appendChild(card);
+    document.getElementById('stats').innerHTML =
+      '<span>휴양림 <b>'+list.length+'</b>곳</span>' +
+      '<span>추첨 병행 <b>'+list.filter(function(x){return (x.p.lottery||[]).length;}).length+'</b>곳</span>' +
+      '<span>우선예약 있음 <b>'+list.filter(function(x){return (x.p.priority||[]).length;}).length+'</b>곳</span>';
+  }
+
+  function renderDateView(){
+    var rows = [];
+    roomsWithDates().forEach(function(x){
+      if (!matchForest(x.f) || !matchRoom(x.r)) return;
+      var pick = x.days.filter(function(d){
+        if (state.mode==='avail') return d.c==='A';
+        if (state.mode==='cancel') return d.c!=='A';
+        return true;
+      });
+      if (state.date!=='all') pick = pick.filter(function(d){ return d.dt.iso===state.date; });
+      if (!pick.length) return;
+      rows.push({f:x.f, r:x.r, days:pick});
+    });
+    rows.sort(function(a,b){
+      var pa = regionPrio(a.f), pb = regionPrio(b.f);
+      if (pa !== pb) return pa - pb;
+      if (a.days[0].dt.iso !== b.days[0].dt.iso) return a.days[0].dt.iso < b.days[0].dt.iso ? -1 : 1;
+      return a.f.insttNm.localeCompare(b.f.insttNm);
+    });
+
+    var app = document.getElementById('app');
+    app.innerHTML = '';
+    var card = el('div','card list');
+    if (!rows.length){
+      card.appendChild(el('div','empty','조건에 맞는 객실이 없습니다. 권역·날짜·상태 필터를 넓혀 보세요.'));
+    }
+    rows.forEach(function(x){
+      var row = el('div','row');
+      var main = el('div','main');
+      main.appendChild(el('div','f', x.f.insttNm.replace(/^\[[^\]]+\]/,'')));
+      var rline = el('div','r');
+      rline.appendChild(el('span', null, '['+x.r.type+'] '+x.r.name));
+      if (x.r.cap) rline.appendChild(el('span','cap','기준 '+x.r.cap+'인 · '+x.r.area));
+      main.appendChild(rline);
+      var meta = el('div','meta');
+      var pt = priceText(x.r);
+      meta.appendChild(el('span', null, pt ? pt : '요금 미수집'));
+      meta.appendChild(el('span', null, x.f.region+' · '+x.f.kind));
+      main.appendChild(meta);
+      var rb = ruleBadges(x.f, true);
+      if (rb.length){
+        var rl = el('div','meta');
+        rb.forEach(function(b){ rl.appendChild(b); });
+        main.appendChild(rl);
+      }
+      row.appendChild(main);
+
+      var act = el('div','act');
+      var pills = el('div', null, '');
+      pills.style.display='flex'; pills.style.gap='4px'; pills.style.flexWrap='wrap';
+      pills.style.justifyContent='flex-end'; pills.style.maxWidth='210px';
+      x.days.slice(0, 8).forEach(function(d){
+        var p = el('span','datepill', d.dt.md+'('+d.dt.dow+') '+(d.c==='A'?'예':'대'+(d.c.charCodeAt(0)-64)));
+        if (d.c!=='A'){ p.style.background='var(--amber-bg)'; p.style.color='var(--amber)'; }
+        pills.appendChild(p);
+      });
+      if (x.days.length>8) pills.appendChild(el('span','datepill','+'+(x.days.length-8)));
+      act.appendChild(pills);
+      var a = el('a','btn','숲나들e 예약');
+      a.href = reserveLink(x.f); a.target='_blank'; a.rel='noopener';
+      act.appendChild(a);
+      row.appendChild(act);
+      card.appendChild(row);
+    });
+    app.appendChild(card);
+    document.getElementById('stats').innerHTML =
+      '<span>객실 <b>'+rows.length+'</b>개</span><span>가능한 밤 <b>'+
+      rows.reduce(function(n,x){return n+x.days.length;},0)+'</b>칸</span>' +
+      '<span>표시 범위 <b>'+(state.region==='전체'?'전국':state.region)+'</b></span>';
+  }
+
+  function renderForestView(){
+    var app = document.getElementById('app');
+    app.innerHTML = '';
+    var card = el('div','card');
+    var shown = 0, cellsA = 0, cellsW = 0;
+    var list = (D.forests||[]).slice().sort(function(a,b){
+      var pa = regionPrio(a), pb = regionPrio(b);
+      if (pa !== pb) return pa - pb;
+      if (a.insttNm !== b.insttNm) return a.insttNm.localeCompare(b.insttNm);
+      return String(a.month).localeCompare(String(b.month));
+    });
+    list.forEach(function(f){
+      if (!matchForest(f)) return;
+      var rooms = f.rooms.filter(matchRoom);
+      if (!rooms.length) return;
+      shown++;
+      var box = el('div','forest');
+      var head = el('div','fhead');
+      var nm = el('div','nm', f.insttNm.replace(/^\[[^\]]+\]/,''));
+      var kb = el('span','badge '+(f.kind==='국립'?'guk':f.kind==='공립'?'gong':'sa'), f.kind);
+      head.appendChild(kb); head.appendChild(nm);
+      head.appendChild(el('span','badge', f.region));
+      ruleBadges(f, false).forEach(function(b){ head.appendChild(b); });
+      var a2 = el('a','btn ghost','예약');
+      a2.href = reserveLink(f); a2.target='_blank'; a2.rel='noopener';
+      a2.style.marginLeft='auto';
+      head.appendChild(a2);
+      box.appendChild(head);
+
+      var gridWrap = el('div','grid');
+      var t = el('table');
+      var thead = el('thead'); var trh = el('tr');
+      var th0 = el('th','room','객실 / '+f.month);
+      trh.appendChild(th0);
+      for (var i=0;i<f.dayCount;i++){
+        var dt = parseDate(f.month,i);
+        var th = el('th', null, dt.dow);
+        th.title = dt.iso;
+        trh.appendChild(th);
+      }
+      thead.appendChild(trh); t.appendChild(thead);
+      var tb = el('tbody');
+      rooms.forEach(function(r){
+        var tr = el('tr');
+        var td0 = el('td','room');
+        td0.appendChild(el('span','t', r.name));
+        td0.appendChild(el('span','m', r.type + (r.cap? ' · '+r.cap+'인':'')));
+        tr.appendChild(td0);
+        for (var k=0;k<f.dayCount;k++){
+          var c = r.s[k] || '0';
+          var td = el('td','cell');
+          var sp = el('span','s-'+c, LBL[c]||'');
+          if (c==='A') cellsA++;
+          if (c==='B'||c==='C'||c==='D') cellsW++;
+          sp.title = parseDate(f.month,k).iso + ' · ' + (D.legend[c]||c);
+          td.appendChild(sp);
+          tr.appendChild(td);
+        }
+        tb.appendChild(tr);
+      });
+      t.appendChild(tb);
+      gridWrap.appendChild(t);
+      box.appendChild(gridWrap);
+      card.appendChild(box);
+    });
+    if (!shown) card.appendChild(el('div','empty','조건에 맞는 휴양림이 없습니다.'));
+    app.appendChild(card);
+    document.getElementById('stats').innerHTML =
+      '<span>휴양림 <b>'+shown+'</b>곳</span><span>예약가능 <b>'+cellsA+'</b>칸</span><span>대기가능 <b>'+cellsW+'</b>칸</span>';
+  }
+
+  function renderLegend(){
+    var lg = document.getElementById('legend');
+    lg.innerHTML = '';
+    [['A','예약가능'],['B','대기(1~3순위)'],['F','마감'],['X','공사·폐쇄'],['H','휴무'],['U','우선예약'],['T','추첨기간'],['?','예약기간 외']].forEach(function(p){
+      var s = el('span');
+      var i = el('i'); i.className = 's-'+p[0];
+      s.appendChild(i); s.appendChild(document.createTextNode(p[1]));
+      lg.appendChild(s);
+    });
+    var n = el('span', null, '· 원자료에 없던 상태는 표시하지 않습니다');
+    n.style.color='var(--muted)';
+  }
+
+  function render(){
+    if (!D) return;
+    if (state.view==='date') renderDateView();
+    else if (state.view==='forest') renderForestView();
+    else renderRules();
+  }
+
+  function buildFilters(){
+    var rs = document.getElementById('region');
+    rs.innerHTML = '';
+    var all = el('option', null, '전국'); all.value='전체'; rs.appendChild(all);
+    (D.regions||[]).forEach(function(r){
+      var o = el('option', null, r); o.value = r; rs.appendChild(o);
+    });
+    rs.value = state.region;
+    rs.onchange = function(){ state.region = rs.value; render(); };
+
+    var ds = document.getElementById('date');
+    ds.innerHTML = '';
+    var oall = el('option', null, '모든 날짜'); oall.value='all'; ds.appendChild(oall);
+    (D.forests||[]).forEach(function(f){
+      if (ds.querySelector('option[data-m="'+f.month+'"]')) return;
+      for (var i=0;i<f.dayCount;i++){
+        var dt = parseDate(f.month,i);
+        var o = el('option', null, dt.iso+' ('+dt.dow+')');
+        o.value = dt.iso; o.setAttribute('data-m', f.month);
+        ds.appendChild(o);
+      }
+    });
+    ds.value = state.date;
+    ds.onchange = function(){ state.date = ds.value; render(); };
+
+    document.getElementById('state').value = state.mode;
+    document.getElementById('state').onchange = function(e){ state.mode = e.target.value; render(); };
+    document.getElementById('q').oninput = function(e){ state.q = e.target.value.trim(); render(); };
+
+    Array.prototype.forEach.call(document.querySelectorAll('[data-kind]'), function(b){
+      b.onclick = function(){
+        state.kind = b.getAttribute('data-kind');
+        Array.prototype.forEach.call(document.querySelectorAll('[data-kind]'), function(x){
+          x.setAttribute('aria-pressed', x===b ? 'true':'false');
+        });
+        render();
+      };
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-type]'), function(b){
+      b.onclick = function(){
+        state.type = b.getAttribute('data-type');
+        Array.prototype.forEach.call(document.querySelectorAll('[data-type]'), function(x){
+          x.setAttribute('aria-pressed', x===b ? 'true':'false');
+        });
+        render();
+      };
+    });
+    document.getElementById('tab-date').onclick = function(){
+      state.view='date';
+      setTabs('tab-date');
+      render();
+    };
+    document.getElementById('tab-forest').onclick = function(){
+      state.view='forest';
+      setTabs('tab-forest');
+      render();
+    };
+    document.getElementById('tab-rules').onclick = function(){
+      state.view='rules';
+      setTabs('tab-rules');
+      render();
+    };
+    function setTabs(id){
+      ['tab-date','tab-forest','tab-rules'].forEach(function(t){
+        document.getElementById(t).setAttribute('aria-selected', t===id ? 'true':'false');
+      });
+    }
+  }
+
+  function renderMeta(){
+    var m = document.getElementById('meta');
+    if (!D.forests || !D.forests.length){
+      m.innerHTML = '수집된 예약현황이 없습니다. <b>data/raw-*.json</b> 을 추가하고 <code>python3 scripts/build.py</code> 를 실행하세요.';
+      return;
+    }
+    var months = (D.months||[]).join(', ');
+    var col = D.collected ? Object.keys(D.collected).sort().map(function(k){return D.collected[k];}).pop() : D.generatedAt;
+    var colTxt = (col||'').replace('T',' ').slice(0,16);
+    m.innerHTML = '기준 월 <b>'+months+'</b> · 수집 <b>'+colTxt+
+      '</b> · 수집 휴양림 <b>'+(D.coverage? D.coverage.collectedForests:0)+'</b>/'+
+      (D.coverage? D.coverage.totalFacilities:'-')+'곳 · 객실 <b>'+
+      (D.coverage? D.coverage.rooms:'-')+'</b>실';
+    document.getElementById('foot').textContent =
+      '데이터: 숲나들e(foresttrip.go.kr) 통합예약 > 월별현황조회 화면 조회 결과 · 갱신: scripts/collect.md 절차 후 python3 scripts/build.py · ' +
+      '본 대시보드는 조회 전용이며 예약·결제를 대신하지 않습니다. 표시 시점과 숲나들e 화면이 다를 수 있으니 예약 전 숲나들e에서 다시 확인하세요.';
+  }
+
+  loadData().then(function(d){
+    D = d;
+    if (!D.legend) D.legend = {};
+    renderMeta();
+    buildFilters();
+    renderLegend();
+    render();
+  }).catch(function(err){
+    document.getElementById('app').innerHTML = '<div class="warn">데이터를 불러오지 못했습니다: '+err+
+      '<br>data/foresttrip-data.js 가 있는지 확인하고, 없으면 <code>python3 scripts/build.py</code> 를 실행하세요.</div>';
+  });
+})();
+</script>
+</body>
+</html>
