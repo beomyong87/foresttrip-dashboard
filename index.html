@@ -228,7 +228,7 @@
   <p class="foot" id="foot"></p>
 </div>
 
-<script src="data/foresttrip-data.js?v=202611290109" onerror="window.__dataScriptFailed=true"></script>
+<script src="data/foresttrip-data.js?v=202612012123" onerror="window.__dataScriptFailed=true"></script>
 <script>
 (function(){
   var state = {region:'전체', kind:'전체', type:'전체', date:'all', mode:'wait', q:'', view:'date', rtime:'전체', rmethod:'전체'};
@@ -236,7 +236,7 @@
 
   function loadData(){
     if (window.FT_DATA) return Promise.resolve(window.FT_DATA);
-    return fetch('data/foresttrip-data.json?v=202611290109').then(function(r){ return r.json(); });
+    return fetch('data/foresttrip-data.json?v=202612012123').then(function(r){ return r.json(); });
   }
 
   function el(tag, cls, text){
